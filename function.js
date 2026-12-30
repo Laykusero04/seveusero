@@ -1,4 +1,4 @@
-// Fortress of Solitude - Interactive Effects
+// Crystal Portfolio - Interactive Effects
 
 document.addEventListener('DOMContentLoaded', () => {
     // Intersection Observer for scroll animations
@@ -25,11 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }, observerOptions);
 
-    // Observe all sections
-    const sections = document.querySelectorAll('section');
+    // Observe all sections except the hero, which has its own entrance animation
+    const sections = document.querySelectorAll('section:not(.hero)');
     sections.forEach(section => {
         section.classList.add('animate-section');
-        observerOptions.observe ? animateOnScroll.observe(section) : null;
         animateOnScroll.observe(section);
     });
 
@@ -47,8 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Smooth scroll for navigation links (excluding project links)
-    document.querySelectorAll('a[href^="#"]:not(.project-link)').forEach(anchor => {
+    // Smooth scroll for navigation links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             e.preventDefault();
             const target = document.querySelector(this.getAttribute('href'));
@@ -61,69 +60,68 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Project Modal Functionality
-    const modal = document.getElementById('projectModal');
-    const modalIcon = document.getElementById('modalIcon');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalMessage = document.getElementById('modalMessage');
-    const modalClose = document.getElementById('modalClose');
+    // Mobile menu
+    const navToggle = document.getElementById('nav-toggle');
+    const navMenu = document.getElementById('nav-menu');
+    if (navToggle && navMenu) {
+        const setMenu = (open) => {
+            navMenu.classList.toggle('open', open);
+            navToggle.setAttribute('aria-expanded', String(open));
+        };
+        navToggle.addEventListener('click', () => setMenu(!navMenu.classList.contains('open')));
+        navMenu.addEventListener('click', (e) => {
+            if (e.target.closest('a')) setMenu(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && navMenu.classList.contains('open')) {
+                setMenu(false);
+                navToggle.focus();
+            }
+        });
+    }
 
-    const modalContent = {
-        store: {
-            icon: '📱',
-            title: 'NOT_AVAILABLE',
-            message: 'This app is no longer available on the App Store or Google Play.'
-        },
-        source: {
-            icon: '🔒',
-            title: 'PRIVATE_REPOSITORY',
-            message: 'This source code is stored in a private repository and is not available for public viewing.'
-        },
-        demo: {
-            icon: '🚧',
-            title: 'COMING_SOON',
-            message: 'This project demo is currently in development and will be available soon.'
-        }
-    };
-
-    if (modal && modalClose) {
-        // Handle project link clicks
-        document.querySelectorAll('.project-link[href="#"]').forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                const type = this.getAttribute('data-type');
-                const content = modalContent[type];
-                
-                if (content) {
-                    modalIcon.textContent = content.icon;
-                    modalTitle.textContent = content.title;
-                    modalMessage.textContent = content.message;
-                    modal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                }
+    // Live app cards lean towards the mouse
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.projects-grid--live .project-card').forEach(card => {
+            card.addEventListener('pointermove', (e) => {
+                const box = card.getBoundingClientRect();
+                const x = (e.clientX - box.left) / box.width;
+                const y = (e.clientY - box.top) / box.height;
+                card.style.setProperty('--tilt-y', `${(x - 0.5) * 7}deg`);
+                card.style.setProperty('--tilt-x', `${(0.5 - y) * 7}deg`);
+                card.style.setProperty('--light-x', `${x * 100}%`);
+                card.style.setProperty('--light-y', `${y * 100}%`);
+            });
+            card.addEventListener('pointerleave', () => {
+                card.style.removeProperty('--tilt-x');
+                card.style.removeProperty('--tilt-y');
             });
         });
+    }
 
-        // Close modal
-        modalClose.addEventListener('click', () => {
-            modal.classList.remove('active');
-            document.body.style.overflow = '';
-        });
-
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                modal.classList.remove('active');
-                document.body.style.overflow = '';
+    // Copy email button
+    const copyButton = document.getElementById('copy-email');
+    const copyText = document.getElementById('copy-email-text');
+    if (copyButton && copyText) {
+        let resetTimer;
+        copyButton.addEventListener('click', async () => {
+            let message = 'COPIED';
+            try {
+                await navigator.clipboard.writeText(copyButton.dataset.email);
+            } catch (error) {
+                message = 'COPY FAILED';
             }
+            copyText.textContent = message;
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => { copyText.textContent = 'COPY EMAIL'; }, 2500);
         });
+    }
 
-        // Close modal with Escape key
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.classList.contains('active')) {
-                modal.classList.remove('active');
-                document.body.style.overflow = '';
-            }
-        });
+    // Keep the copyright year current
+    const footerYear = document.getElementById('footer-year');
+    if (footerYear) {
+        footerYear.textContent = new Date().getFullYear();
     }
 
     // Navigation background on scroll
